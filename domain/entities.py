@@ -154,6 +154,43 @@ class Torneo:
 
     # ---------- Finalización (la regla de negocio más importante) ----------
 
+    def iniciar(self) -> None:
+        if self.estado != EstadoTorneo.PROGRAMADO:
+            raise FinalizacionInvalidaError(
+                "Solo se puede iniciar un torneo en estado programado."
+            )
+        self.estado = EstadoTorneo.EN_CURSO
+
+    def cancelar(self) -> None:
+        if self.estado == EstadoTorneo.FINALIZADO:
+            raise TorneoYaFinalizadoError(
+                "No se puede cancelar un torneo ya finalizado."
+            )
+        self.estado = EstadoTorneo.CANCELADO
+
+    def actualizar_resultados_participacion(
+        self,
+        jugador_id: UUID,
+        posicion_final: int | None = None,
+        premio_obtenido: float | None = None,
+        cantidad_rebuys: int | None = None,
+        addon: bool | None = None,
+    ) -> Participacion:
+        if self.estado == EstadoTorneo.FINALIZADO:
+            raise TorneoYaFinalizadoError(
+                "El torneo ya está finalizado. Usá el flujo de corrección de resultados."
+            )
+        participacion = self._participacion_de(jugador_id)
+        if posicion_final is not None:
+            participacion.posicion_final = posicion_final
+        if premio_obtenido is not None:
+            participacion.premio_obtenido = premio_obtenido
+        if cantidad_rebuys is not None:
+            participacion.cantidad_rebuys = cantidad_rebuys
+        if addon is not None:
+            participacion.addon = addon
+        return participacion
+
     def finalizar(
         self,
         tipo: TipoFinalizacion,
@@ -205,3 +242,54 @@ class Torneo:
 
         participacion = self.participaciones.get(jugador_id)
         return participacion is not None and participacion.posicion_final == 1
+
+    def corregir_finalizacion(
+        self,
+        tipo: TipoFinalizacion,
+        ganador_id: UUID | None = None,
+    ) -> None:
+        """Flujo explícito de corrección para torneos ya finalizados."""
+        if self.estado != EstadoTorneo.FINALIZADO:
+            raise TorneoNoFinalizadoError(
+                "Solo se pueden corregir resultados de torneos finalizados."
+            )
+
+        if tipo == TipoFinalizacion.GANADOR_UNICO:
+            if ganador_id is None:
+                raise FinalizacionInvalidaError(
+                    "Un torneo con ganador único requiere indicar el ganador."
+                )
+            ganador = self._participacion_de(ganador_id)
+            if ganador.posicion_final != 1:
+                raise FinalizacionInvalidaError(
+                    "El ganador declarado no tiene posición final 1."
+                )
+        elif tipo == TipoFinalizacion.DEAL and ganador_id is not None:
+            raise FinalizacionInvalidaError(
+                "Un torneo finalizado por deal/chop no debe tener un ganador único asociado."
+            )
+
+        self.tipo_finalizacion = tipo
+
+    def corregir_resultados_participacion(
+        self,
+        jugador_id: UUID,
+        posicion_final: int | None = None,
+        premio_obtenido: float | None = None,
+        cantidad_rebuys: int | None = None,
+        addon: bool | None = None,
+    ) -> Participacion:
+        if self.estado != EstadoTorneo.FINALIZADO:
+            raise TorneoNoFinalizadoError(
+                "Solo se pueden corregir resultados de torneos finalizados."
+            )
+        participacion = self._participacion_de(jugador_id)
+        if posicion_final is not None:
+            participacion.posicion_final = posicion_final
+        if premio_obtenido is not None:
+            participacion.premio_obtenido = premio_obtenido
+        if cantidad_rebuys is not None:
+            participacion.cantidad_rebuys = cantidad_rebuys
+        if addon is not None:
+            participacion.addon = addon
+        return participacion
