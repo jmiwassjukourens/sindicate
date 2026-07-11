@@ -6,6 +6,7 @@ from domain.entities import Participacion, Torneo, Usuario
 from domain.enums import TipoFinalizacion, TipoObjetoReaccion, TipoReaccion
 from domain.social import Comentario, Publicacion, Reaccion
 from application.ports import PublicacionRepository, TorneoRepository, UsuarioRepository
+from infrastructure.security import create_access_token, hash_password, verify_password
 
 
 class ApplicationError(Exception):
@@ -17,6 +18,14 @@ class NotFoundError(ApplicationError):
 
 
 class ConflictError(ApplicationError):
+    pass
+
+
+class UnauthorizedError(ApplicationError):
+    pass
+
+
+class ForbiddenError(ApplicationError):
     pass
 
 
@@ -37,7 +46,7 @@ class UsuarioService:
         apellido: str,
         nickname: str,
         email: str,
-        password_hash: str,
+        password: str,
         fecha_ingreso: date | None = None,
         avatar_url: str | None = None,
         biografia: str | None = None,
@@ -52,7 +61,7 @@ class UsuarioService:
             apellido=apellido,
             nickname=nickname,
             email=email,
-            password_hash=password_hash,
+            password_hash=hash_password(password),
             fecha_ingreso=fecha_ingreso or date.today(),
             avatar_url=avatar_url,
             biografia=biografia,
@@ -368,3 +377,62 @@ class EstadisticasService:
         self._validar_jugador(jugador_id)
         torneos = self._torneos.list_by_date_range(fecha_desde, fecha_hasta)
         return evaluar_logros(jugador_id, torneos)
+
+
+@dataclass
+class AuthToken:
+    access_token: str
+    token_type: str
+    usuario: Usuario
+
+
+class AuthService:
+    def __init__(self, usuarios: UsuarioRepository) -> None:
+        self._usuarios = usuarios
+
+    def registrar(
+        self,
+        nombre: str,
+        apellido: str,
+        nickname: str,
+        email: str,
+        password: str,
+        avatar_url: str | None = None,
+        biografia: str | None = None,
+    ) -> AuthToken:
+        if self._usuarios.get_by_email(email):
+            raise ConflictError(f"Ya existe un usuario con email {email}.")
+
+        usuario = Usuario(
+            id=uuid4(),
+            nombre=nombre,
+            apellido=apellido,
+            nickname=nickname,
+            email=email,
+            password_hash=hash_password(password),
+            fecha_ingreso=date.today(),
+            avatar_url=avatar_url,
+            biografia=biografia,
+            es_admin=False,
+        )
+        usuario = self._usuarios.save(usuario)
+        return self._emitir_token(usuario)
+
+    def iniciar_sesion(self, email: str, password: str) -> AuthToken:
+        usuario = self._usuarios.get_by_email(email)
+        if not usuario or not verify_password(password, usuario.password_hash):
+            raise UnauthorizedError("Email o contraseña incorrectos.")
+        return self._emitir_token(usuario)
+
+    def obtener_usuario_desde_token(self, user_id: UUID) -> Usuario:
+        usuario = self._usuarios.get_by_id(user_id)
+        if not usuario:
+            raise UnauthorizedError("Usuario no encontrado o token inválido.")
+        return usuario
+
+    def _emitir_token(self, usuario: Usuario) -> AuthToken:
+        return AuthToken(
+            access_token=create_access_token(usuario.id, es_admin=usuario.es_admin),
+            token_type="bearer",
+            usuario=usuario,
+        )

@@ -6,6 +6,9 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./sindicato.db"
     debug: bool = True
+    jwt_secret_key: str = "cambiar-en-produccion-usar-env-jwt-secret-key"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60 * 24 * 7  # 7 días
 
 
 settings = Settings()

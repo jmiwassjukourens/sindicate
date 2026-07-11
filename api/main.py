@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from api.exceptions import register_exception_handlers
-from api.routers import estadisticas, publicaciones, torneos, usuarios
+from api.routers import auth, estadisticas, publicaciones, torneos, usuarios
 from infrastructure.database import init_db
 
 
@@ -22,6 +22,7 @@ app = FastAPI(
 
 register_exception_handlers(app)
 
+app.include_router(auth.router, prefix="/api")
 app.include_router(usuarios.router, prefix="/api")
 app.include_router(torneos.router, prefix="/api")
 app.include_router(publicaciones.router, prefix="/api")

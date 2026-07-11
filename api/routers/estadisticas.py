@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from api.dependencies import get_estadisticas_service
+from api.dependencies import get_current_user, get_estadisticas_service
 from api.schemas import EstadisticasResponse, HeadToHeadResponse, LogroResponse, PosicionRankingResponse
 from api.serializers import (
     estadisticas_to_response,
@@ -12,6 +12,7 @@ from api.serializers import (
     ranking_to_response,
 )
 from application.services import EstadisticasService
+from domain.entities import Usuario
 from domain.services.rankings import CriterioRanking
 
 router = APIRouter(prefix="/estadisticas", tags=["estadisticas"])
@@ -22,6 +23,7 @@ def obtener_estadisticas(
     jugador_id: UUID,
     fecha_desde: date | None = Query(None),
     fecha_hasta: date | None = Query(None),
+    _: Usuario = Depends(get_current_user),
     service: EstadisticasService = Depends(get_estadisticas_service),
 ):
     return estadisticas_to_response(
@@ -34,6 +36,7 @@ def obtener_ranking(
     criterio: CriterioRanking,
     fecha_desde: date | None = Query(None),
     fecha_hasta: date | None = Query(None),
+    _: Usuario = Depends(get_current_user),
     service: EstadisticasService = Depends(get_estadisticas_service),
 ):
     return ranking_to_response(
@@ -47,6 +50,7 @@ def obtener_head_to_head(
     jugador_b: UUID,
     fecha_desde: date | None = Query(None),
     fecha_hasta: date | None = Query(None),
+    _: Usuario = Depends(get_current_user),
     service: EstadisticasService = Depends(get_estadisticas_service),
 ):
     return head_to_head_to_response(
@@ -59,6 +63,7 @@ def obtener_logros(
     jugador_id: UUID,
     fecha_desde: date | None = Query(None),
     fecha_hasta: date | None = Query(None),
+    _: Usuario = Depends(get_current_user),
     service: EstadisticasService = Depends(get_estadisticas_service),
 ):
     return logros_to_response(

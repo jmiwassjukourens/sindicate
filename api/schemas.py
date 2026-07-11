@@ -12,10 +12,31 @@ class UsuarioCreate(BaseModel):
     apellido: str
     nickname: str
     email: EmailStr
-    password_hash: str = Field(description="Hash de contraseña (auth real pendiente)")
+    password: str = Field(min_length=6)
     avatar_url: str | None = None
     biografia: str | None = None
     es_admin: bool = False
+
+
+class UsuarioRegistro(BaseModel):
+    nombre: str
+    apellido: str
+    nickname: str
+    email: EmailStr
+    password: str = Field(min_length=6)
+    avatar_url: str | None = None
+    biografia: str | None = None
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    usuario: "UsuarioResponse"
 
 
 class UsuarioResponse(BaseModel):
@@ -117,7 +138,6 @@ class PublicacionResponse(BaseModel):
 
 
 class ComentarioCreate(BaseModel):
-    autor_id: UUID
     contenido: str
     comentario_padre_id: UUID | None = None
 
@@ -132,7 +152,6 @@ class ComentarioResponse(BaseModel):
 
 
 class ReaccionCreate(BaseModel):
-    autor_id: UUID
     tipo: TipoReaccion
     objeto_tipo: TipoObjetoReaccion
     objeto_id: UUID
