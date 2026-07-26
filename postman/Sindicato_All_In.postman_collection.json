@@ -1,0 +1,372 @@
+{
+  "info": {
+    "name": "Sindicato del All In",
+    "description": "API de torneos de poker. Importar junto con el environment.\n\nFlujo recomendado:\n1. Health\n2. Register (o Login)\n3. Guardar token automáticamente\n4. Promover admin (script Python una vez)\n5. Login admin\n6. Crear torneo → copiar torneo_id, publicacion_id, jugador ids\n7. Resto de endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "torneoId", "value": "" },
+    { "key": "publicacionId", "value": "" },
+    { "key": "jugador1Id", "value": "" },
+    { "key": "jugador2Id", "value": "" },
+    { "key": "jugador3Id", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "0 - Setup",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Register Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  pm.collectionVariables.set('token', json.access_token);",
+                  "  pm.collectionVariables.set('jugador1Id', json.usuario.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Admin\",\n  \"apellido\": \"Sindicato\",\n  \"nickname\": \"admin\",\n  \"email\": \"admin@test.com\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Register Jugador 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('jugador2Id', pm.response.json().usuario.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Nico\",\n  \"apellido\": \"Gomez\",\n  \"nickname\": \"nicog\",\n  \"email\": \"nico@test.com\",\n  \"password\": \"secreto123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Register Jugador 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('jugador3Id', pm.response.json().usuario.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Fede\",\n  \"apellido\": \"Lopez\",\n  \"nickname\": \"fedel\",\n  \"email\": \"fede@test.com\",\n  \"password\": \"secreto123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Login Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  pm.collectionVariables.set('adminToken', json.access_token);",
+                  "  pm.collectionVariables.set('token', json.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@test.com\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Me (usuario actual)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 - Torneos",
+      "item": [
+        {
+          "name": "Crear Torneo (+ publicacion auto)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  pm.collectionVariables.set('torneoId', json.torneo.id);",
+                  "  pm.collectionVariables.set('publicacionId', json.publicacion.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha\": \"2026-01-05\",\n  \"lugar\": \"Casa de Nico\",\n  \"buy_in\": 2000,\n  \"observaciones\": \"Torneo de prueba Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/api/torneos"
+          }
+        },
+        {
+          "name": "Listar Torneos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/torneos"
+          }
+        },
+        {
+          "name": "Obtener Torneo por ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/torneos/{{torneoId}}"
+          }
+        },
+        {
+          "name": "Iniciar Torneo",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/torneos/{{torneoId}}/iniciar"
+          }
+        },
+        {
+          "name": "Agregar Participante 1",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jugador_id\": \"{{jugador1Id}}\",\n  \"buy_in_pagado\": 2000,\n  \"cantidad_rebuys\": 0,\n  \"addon\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/torneos/{{torneoId}}/participantes"
+          }
+        },
+        {
+          "name": "Agregar Participante 2",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jugador_id\": \"{{jugador2Id}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/torneos/{{torneoId}}/participantes"
+          }
+        },
+        {
+          "name": "Agregar Participante 3",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jugador_id\": \"{{jugador3Id}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/torneos/{{torneoId}}/participantes"
+          }
+        },
+        {
+          "name": "Registrar Kill",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"killer_id\": \"{{jugador1Id}}\",\n  \"victima_id\": \"{{jugador2Id}}\",\n  \"comentario\": \"All in preflop\"\n}"
+            },
+            "url": "{{baseUrl}}/api/torneos/{{torneoId}}/kills"
+          }
+        },
+        {
+          "name": "Finalizar Torneo (ganador unico)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"ganador_unico\",\n  \"ganador_id\": \"{{jugador1Id}}\",\n  \"resultados\": [\n    { \"jugador_id\": \"{{jugador1Id}}\", \"posicion_final\": 1, \"premio_obtenido\": 6000 },\n    { \"jugador_id\": \"{{jugador2Id}}\", \"posicion_final\": 2, \"premio_obtenido\": 0 },\n    { \"jugador_id\": \"{{jugador3Id}}\", \"posicion_final\": 3, \"premio_obtenido\": 0 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/torneos/{{torneoId}}/finalizar"
+          }
+        },
+        {
+          "name": "Finalizar Torneo (deal - sin estrella)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"deal\",\n  \"resultados\": [\n    { \"jugador_id\": \"{{jugador1Id}}\", \"posicion_final\": 1, \"premio_obtenido\": 3000 },\n    { \"jugador_id\": \"{{jugador2Id}}\", \"posicion_final\": 2, \"premio_obtenido\": 3000 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/torneos/{{torneoId}}/finalizar"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Estadisticas",
+      "item": [
+        {
+          "name": "Stats Jugador",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/estadisticas/jugadores/{{jugador1Id}}"
+          }
+        },
+        {
+          "name": "Ranking por Estrellas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/estadisticas/rankings/estrellas"
+          }
+        },
+        {
+          "name": "Head to Head",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/estadisticas/head-to-head/{{jugador1Id}}/{{jugador2Id}}"
+          }
+        },
+        {
+          "name": "Logros Jugador",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/estadisticas/jugadores/{{jugador1Id}}/logros"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Social",
+      "item": [
+        {
+          "name": "Publicacion por Torneo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/publicaciones/torneo/{{torneoId}}"
+          }
+        },
+        {
+          "name": "Agregar Comentario",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contenido\": \"Gran torneo, muy disputado!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/publicaciones/{{publicacionId}}/comentarios"
+          }
+        },
+        {
+          "name": "Agregar Reaccion",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"🔥\",\n  \"objeto_tipo\": \"publicacion\",\n  \"objeto_id\": \"{{publicacionId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/publicaciones/reacciones"
+          }
+        }
+      ]
+    }
+  ]
+}
