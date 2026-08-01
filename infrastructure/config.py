@@ -10,5 +10,12 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60 * 24 * 7  # 7 días
 
+    seed_admin: bool = True
+    seed_admin_email: str = "admin@test.com"
+    seed_admin_password: str = "admin123"
+    seed_admin_nombre: str = "Admin"
+    seed_admin_apellido: str = "Sindicato"
+    seed_admin_nickname: str = "admin"
+
 
 settings = Settings()

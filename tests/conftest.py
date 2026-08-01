@@ -5,13 +5,14 @@ from fastapi.testclient import TestClient
 
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key"
+os.environ["SEED_ADMIN"] = "false"
 
 from datetime import date  # noqa: E402
 from uuid import uuid4  # noqa: E402
 
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 
-from infrastructure.database import Base, engine  # noqa: E402
+from infrastructure.database import Base, engine, init_db  # noqa: E402
 from infrastructure.repositories import SQLAlchemyUsuarioRepository  # noqa: E402
 from infrastructure.security import hash_password  # noqa: E402
 from domain.entities import Usuario  # noqa: E402
@@ -23,7 +24,7 @@ TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=Fals
 
 @pytest.fixture()
 def db_session():
-    Base.metadata.create_all(bind=engine)
+    init_db()
     session = TestingSessionLocal()
     try:
         yield session
